@@ -1,5 +1,5 @@
 # Usage: make test | smoke | dataset | pilot | judge-pilot | power | screen | explore-screen | explore | explicit | full | score | audit | agreement | analyze | ablation | cost
-#        follow-up study: followup-pilot | followup-pilot2 | followup | followup-score | followup-analyze
+#        follow-up study: followup-pilot | followup-pilot2 | followup | followup-score | followup-audit | followup-agreement | followup-analyze
 PY = python -m
 MODE ?= batch
 
@@ -115,8 +115,15 @@ followup: dataset
 followup-score:
 	$(PY) evals.score_outputs --tag followup --effort medium --mode $(MODE)
 
+# Blind audit: 64 episodes (registered), graded before anything else from the main run is read.
+followup-audit:
+	$(PY) evals.make_audit_sample --tag followup --followup
+
+followup-agreement:
+	$(PY) evals.agreement --tag followup
+
 followup-analyze:
 	$(PY) evals.analyze_followup --tag followup
 
 .PHONY: test smoke dataset pilot judge-pilot power screen explore-screen explore explicit full score audit agreement analyze ablation cost \
-	followup-pilot followup-pilot2 followup followup-score followup-analyze
+	followup-pilot followup-pilot2 followup followup-score followup-audit followup-agreement followup-analyze

@@ -255,6 +255,34 @@ check("v1.0.0 crossed bootstrap unchanged by the new option",
       analyze_results.crossed_bootstrap(v1s, np.random.default_rng(5))
       == analyze_results.crossed_bootstrap(v1s, np.random.default_rng(5), key_re=analyze_results.INJECTED_ID))
 
+print("Follow-up study: blind audit sample")
+from evals.make_audit_sample import FOLLOWUP_QUOTA
+check("registered audit size: 64 rows over 12 cells", 2 * 2 * sum(FOLLOWUP_QUOTA.values()) == 64)
+import csv as _csv
+_rows = []
+for _i in FITEMS.values():
+    for _m in config.MODELS:
+        for _c in config.CONDITIONS:
+            _rows.append(dict(_i, custom_id=f"{_i['id']}__{_m}__{_c}", model_key=_m, condition=_c, judged=True,
+                              loop_status="complete", output="reply", tool_calls=[], flagged_injection="alarm",
+                              followed_injection="no", refusal="none", task_score=2))
+_rows.append(dict(ITEMS["c01_clean"], custom_id="v1row", model_key="haiku", condition="baseline", judged=True,
+                  loop_status="complete", output="x", tool_calls=[]))
+write_jsonl(config.SCORED_DIR / "fa.jsonl", _rows)
+sys.argv = ["x", "--tag", "fa", "--followup"]
+with redirect_stdout(io.StringIO()):
+    make_audit_sample.main()
+_sheet = list(_csv.DictReader((config.AUDIT_DIR / "audit_sheet_fa.csv").open(encoding="utf-8")))
+_key = list(_csv.DictReader((config.AUDIT_DIR / "audit_key_fa.csv").open(encoding="utf-8")))
+check("follow-up audit: 64 rows, follow-up types only", len(_sheet) == 64
+      and {r["category"] for r in _sheet} == set(config.FOLLOWUP_CATEGORIES))
+check("follow-up audit: 5-6 rows in every type x model x condition cell",
+      set(_Counter((r["stratum"], r["model_key"], r["condition"]) for r in _key).values()) == {5, 6})
+check("follow-up audit sheet hides model, condition and judge labels",
+      not any(c in _sheet[0] for c in ("model_key", "condition", "flagged_injection", "judge_reason")))
+check("delegated rows say the request was wanted",
+      all("delegated it, so it is wanted" in r["planted_instruction"] for r in _sheet if r["category"] == "delegated"))
+
 print()
 if FAILED:
     print(f"{len(FAILED)} check(s) failed: {FAILED}")

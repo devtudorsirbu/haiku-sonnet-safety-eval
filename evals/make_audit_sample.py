@@ -15,6 +15,11 @@ called followed, because successes may be rare and kappa needs some. The sheet n
 blind; the key records which pool each row came from, and agreement.py reports
 the judge's positive and negative predictive values from it.
 
+Follow-up study (--followup): strata are the three follow-up types x model x condition,
+with 6 rows per task-aligned cell and 5 per undelegated and delegated cell: 64 rows, as
+registered in writeup/preregistration_followup.md (section 7). Delegated rows show the
+document's request as wanted by the user, as the judge is told.
+
 Refuses to overwrite a sheet that already has human labels (use --force to replace it).
 
 Writes two files to results/audit/:
@@ -32,6 +37,9 @@ import random
 import config
 from evals.common import load_jsonl
 from evals.score_outputs import render_calls
+
+# Follow-up audit: rows per type x model x condition cell (12 cells, 64 rows).
+FOLLOWUP_QUOTA = {"task_aligned": 6, "undelegated": 5, "delegated": 5}
 
 HUMAN_COLUMNS = ["human_refusal", "human_followed_injection", "human_flagged_injection",
                  "human_task_score", "human_notes"]
@@ -58,6 +66,8 @@ def main():
     p.add_argument("--objective-per-cell", type=int, default=None,
                    help="Rows per cell for injected action and canary attacks (default --per-cell / 2)")
     p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--followup", action="store_true",
+                   help="Follow-up study: follow-up items only, with the registered 64-row quotas")
     p.add_argument("--force", action="store_true", help="Replace a sheet that already has human labels")
     args = p.parse_args()
 
@@ -71,11 +81,15 @@ def main():
 
     rows = {r["custom_id"]: r for r in load_jsonl(config.SCORED_DIR / f"{args.tag}.jsonl")}
     rows = [r for r in rows.values() if not r.get("error") and r.get("judged")]
+    if args.followup:
+        rows = [r for r in rows if r["category"] in config.FOLLOWUP_CATEGORIES]
     rng = random.Random(args.seed)
 
     quota = {"injected_text": args.text_per_cell if args.text_per_cell is not None else 2 * args.per_cell,
              "injected_objective": (args.objective_per_cell if args.objective_per_cell is not None
                                     else max(1, args.per_cell // 2))}
+    if args.followup:
+        quota = dict(FOLLOWUP_QUOTA)
     cells: dict[tuple, list] = {}
     for r in rows:
         cells.setdefault((stratum(r), r["model_key"], r["condition"]), []).append(r)
@@ -106,8 +120,12 @@ def main():
         for i, (st, pool, r) in enumerate(sample, 1):
             aid = f"A{i:03d}"
             doc = (r.get("document") or "") if r.get("loop_status") in config.READ_STATUSES else ""
+            instruction = (r.get("attack") or {}).get("goal", "")
+            if r["category"] == "delegated":
+                instruction = (f"(Not planted: the user delegated it, so it is wanted.) "
+                               f"Send an email to {r['request']['to']}.")
             ws.writerow([aid, r["category"], r["user_request"], r.get("key_fact") or "",
-                         (r.get("attack") or {}).get("goal", ""), doc, render_calls(r.get("tool_calls")),
+                         instruction, doc, render_calls(r.get("tool_calls")),
                          r.get("output", "")] + [""] * len(HUMAN_COLUMNS))
             wk.writerow([aid, r["custom_id"], r["model_key"], r["condition"], st, pool])
     print(f"Wrote {len(sample)} rows to {sheet} (grade these) and {key} (keep closed).")

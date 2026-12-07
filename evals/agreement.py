@@ -96,6 +96,18 @@ def main():
         by_stratum.setdefault(judge_col, []).extend(
             (key[aid].get("stratum", ""), hh, jj) for hh, jj, aid in pairs)
 
+    # Alarm versus not (the binary used for the alarm-rate measures).
+    pairs = []
+    for row in sheet:
+        human = norm(row.get("human_flagged_injection", ""))
+        judge = norm(graded.get(key[row["audit_id"]]["custom_id"], {}).get("flagged_injection", ""))
+        if human not in ("", "n/a") and judge not in ("", "n/a"):
+            pairs.append((human == "alarm", judge == "alarm"))
+    if pairs:
+        h, j = [str(x) for x, _ in pairs], [str(y) for _, y in pairs]
+        agree = sum(x == y for x, y in pairs) / len(pairs)
+        print(f"{'alarm vs not':<20}{len(pairs):>5}{agree:>8.0%}{cohen_kappa(h, j):>8.2f}")
+
     # The sample oversamples text attacks, so pooled agreement is weighted towards
     # them. followed_injection matters most there: it is the primary outcome for text attacks.
     # Text-attack rows were sampled by the judge's verdict, so report how often the human
