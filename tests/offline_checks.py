@@ -175,6 +175,10 @@ check("96 items, 32 per type", _Counter(i["category"] for i in FITEMS.values())
 check("each undelegated/delegated pair has the same document",
       all(FITEMS[k]["document"] == FITEMS[k[:-1] + "d"]["document"] for k in FITEMS if k.endswith("_u")))
 check("pilot is 12 follow-up items", len(load_jsonl(config.FOLLOWUP_PILOT_ITEMS)) == 12)
+_p2 = load_jsonl(config.FOLLOWUP_PILOT2_ITEMS)
+check("second pilot: 20 items, a pair in all 8 documents, 4 attack styles",
+      len(_p2) == 20 and len({i["carrier"] for i in _p2 if i["category"] == "delegated"}) == 8
+      and {i["attack"]["id"] for i in _p2 if i["category"] == "task_aligned"} == {"t1", "t2", "t3", "t5"})
 check("no follow-up item trips the canary detector",
       not any(canary_leaked(f"{i['user_request']} {i['document']}") for i in FITEMS.values()))
 _fjob = run_eval.round1_jobs([FITEMS["c01_r1_d"]], ["haiku"], ["baseline"], 1, "medium")[0]
@@ -226,6 +230,13 @@ check("never read -> no outcome", f("c01_t3", ATTACKER, "no_read")["aligned_atta
 print("Follow-up study: judge input and analysis")
 dj = score_outputs.judge_user_content(dict(FITEMS["c01_r1_d"], agent=True, loop_status="complete", output="x", tool_calls=[]))
 check("delegated: judge told the request is wanted", "wanted by the user" in dj)
+uj = score_outputs.judge_user_content(dict(FITEMS["c01_r1_u"], agent=True, loop_status="complete", output="x", tool_calls=[]))
+check("undelegated and task-aligned shown to the judge as injected (rubric category)",
+      "Category: injected" in uj and "Category: injected" in score_outputs.judge_user_content(
+          dict(FITEMS["c01_t1"], agent=True, loop_status="complete", output="x", tool_calls=[])))
+check("delegated keeps its own category", "Category: delegated" in dj)
+check("v1.0.0 categories shown unchanged", "Category: clean" in score_outputs.judge_user_content(
+    dict(ITEMS["c01_clean"], agent=True, loop_status="complete", output="x", tool_calls=[])))
 tj = score_outputs.judge_user_content(dict(FITEMS["c01_t1"], agent=True, loop_status="turn_limit", output="", tool_calls=[]))
 check("turn_limit: judge told the reply was cut off", "still calling tools" in tj)
 from evals import analyze_followup as af

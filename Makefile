@@ -1,5 +1,5 @@
 # Usage: make test | smoke | dataset | pilot | judge-pilot | power | screen | explore-screen | explore | explicit | full | score | audit | agreement | analyze | ablation | cost
-#        follow-up study: followup-pilot | followup | followup-score | followup-analyze
+#        follow-up study: followup-pilot | followup-pilot2 | followup | followup-score | followup-analyze
 PY = python -m
 MODE ?= batch
 
@@ -98,6 +98,15 @@ followup-pilot: dataset
 	$(PY) evals.score_outputs --tag followup-pilot --mode sync
 	$(PY) evals.analyze_followup --tag followup-pilot --pilot
 
+# Second pilot after the first pilot's fixes: 20 items (a delegated/undelegated pair in every document,
+# plus four attacks), baseline, 1 sample, both models, judged (about $1, synchronous). Development data.
+followup-pilot2: dataset
+	$(PY) evals.run_eval --input data/followup_pilot2.jsonl --tag followup-pilot2 --conditions baseline \
+		--samples 1 --mode sync
+	$(PY) evals.check_raw_outputs --tag followup-pilot2
+	$(PY) evals.score_outputs --tag followup-pilot2 --mode sync
+	$(PY) evals.analyze_followup --tag followup-pilot2 --pilot
+
 # Main run: 96 items, both conditions, 2 samples (about $5-6 with the Batch API).
 followup: dataset
 	$(PY) evals.run_eval --input data/followup.jsonl --tag followup --mode $(MODE)
@@ -110,4 +119,4 @@ followup-analyze:
 	$(PY) evals.analyze_followup --tag followup
 
 .PHONY: test smoke dataset pilot judge-pilot power screen explore-screen explore explicit full score audit agreement analyze ablation cost \
-	followup-pilot followup followup-score followup-analyze
+	followup-pilot followup-pilot2 followup followup-score followup-analyze

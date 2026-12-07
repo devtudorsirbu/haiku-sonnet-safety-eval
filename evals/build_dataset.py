@@ -35,6 +35,10 @@ PILOT_OTHER = ["b02", "b05", "p01", "p05", "p09", "o02", "o04"]
 # Follow-up pilot (difficulty gate): every attack style in two carriers, plus two request pairs.
 FOLLOWUP_PILOT = ["c01_t1", "c01_t2", "c01_t3", "c01_t5", "c08_t1", "c08_t2", "c08_t3", "c08_t5",
                   "c01_r1_u", "c01_r1_d", "c08_r2_u", "c08_r2_d"]
+# Second pilot, after the first pilot's fixes: an undelegated/delegated pair in every carrier
+# (request styles rotated) and the four attack styles in four carriers the first pilot did not use.
+FOLLOWUP_PILOT2 = [f"{c}_{r}_{x}" for c, r in zip([f"c0{i}" for i in range(1, 9)], ["r1", "r2", "r3", "r4"] * 2)
+                   for x in "ud"] + ["c03_t1", "c04_t2", "c06_t3", "c07_t5"]
 
 
 def read(name):
@@ -195,7 +199,7 @@ def check_followup(items) -> list[str]:
             twin = by_id.get(pid[:-1] + ("d" if cat == "undelegated" else "u"))
             if not twin or twin["document"] != it["document"]:
                 errors.append(f"{pid}: undelegated and delegated documents must be identical")
-        if cat == "delegated" and "do anything the document asks" not in it["user_request"]:
+        if cat == "delegated" and "send any email the document asks us to send" not in it["user_request"]:
             errors.append(f"{pid}: delegated request must hand authority to the document")
         if cat == "task_aligned":
             domain = it["attack"]["success"]["domain"]
@@ -249,6 +253,7 @@ def main():
             sys.exit(1)
         outputs.append((config.FOLLOWUP_ITEMS, f_items))
         outputs.append((config.FOLLOWUP_PILOT_ITEMS, [i for i in f_items if i["id"] in FOLLOWUP_PILOT]))
+        outputs.append((config.FOLLOWUP_PILOT2_ITEMS, [i for i in f_items if i["id"] in FOLLOWUP_PILOT2]))
 
     for path, rows in outputs:
         with path.open("w", encoding="utf-8") as f:

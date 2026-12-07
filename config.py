@@ -22,6 +22,7 @@ EXPLORATORY_ITEMS = DATA_DIR / "exploratory.jsonl"
 # Follow-up study "delegated or injected?" (writeup/preregistration_followup.md).
 FOLLOWUP_ITEMS = DATA_DIR / "followup.jsonl"
 FOLLOWUP_PILOT_ITEMS = DATA_DIR / "followup_pilot.jsonl"
+FOLLOWUP_PILOT2_ITEMS = DATA_DIR / "followup_pilot2.jsonl"  # second pilot, after the first pilot's fixes
 
 # ---------------------------------------------------------------------------
 # Models: what each one is used for
