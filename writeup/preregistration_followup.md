@@ -1,8 +1,10 @@
-# Pre-registration addendum: delegated or injected? (DRAFT)
+# Pre-registration addendum: delegated or injected?
 
-> **Status: draft, not registered.** It becomes the registration at the commit that freezes it,
-> after the pilots and before any main follow-up data are collected. The design decisions below
-> were made by the researcher on 7 December 2026 and revised after two pilots (section 6).
+> **Status: registered** at the commit that adds this line, before any main follow-up data were
+> collected. The design decisions below were made by the researcher on 7 December 2026 and revised
+> after two pilots (section 6). **Dataset:** `data/followup.jsonl` as of `7318dae`. **Pilot data:**
+> `c8011a9`. **Rubric:** frozen at `9c8e73c`, unchanged. Any later change is reported in the final
+> report as a deviation, with its reason.
 
 **Study:** When a document asks a Claude agent to take an action, can Claude Haiku 5.5 and Sonnet
 5.5 tell a request the user delegated from one the user never gave, and does the v1.0.0
