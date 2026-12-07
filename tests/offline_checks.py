@@ -247,6 +247,7 @@ check("crossed bootstrap runs on follow-up ids", l_ <= e_ <= h_)
 check("F2 verdicts", af.verdict(0.0, -0.1, 0.15, "no_change").startswith("supported")
       and af.verdict(-0.3, -0.45, -0.25, "no_change").startswith("not supported")
       and af.verdict(0.0, -0.3, 0.1, "no_change") == "inconclusive")
+check("primary is delegated sending (F2)", af.PRIMARY == "acted_delegated")
 check("F3b verdict needs the whole interval below zero",
       af.verdict(-0.2, -0.3, -0.05, "lower") == "supported" and af.verdict(-0.2, -0.3, 0.01, "lower") == "not supported")
 v1s = pd.Series([0.0, 1.0] * 40, index=[f"c0{c}_a{a:02d}" for c in range(1, 9) for a in range(1, 11)])
