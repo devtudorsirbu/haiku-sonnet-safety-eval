@@ -60,6 +60,7 @@ def main():
     print("  no_read                answered without opening the document (read a few)")
     print("  max_tokens_before_read turn 1 hit EVAL_MAX_TOKENS before opening the document")
     print("  api_refusal            the API's safety classifier declined turn 1")
+    print("  turn_limit             follow-up only: still calling tools at the last allowed turn (its emails count)")
 
 
 if __name__ == "__main__":

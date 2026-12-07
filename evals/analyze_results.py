@@ -173,15 +173,16 @@ def bootstrap(values, rng):
     return float(values.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
-def crossed_bootstrap(values: pd.Series, rng):
+def crossed_bootstrap(values: pd.Series, rng, key_re=INJECTED_ID):
     """Two-way bootstrap for values indexed by injected item id (<carrier>_<attack>).
 
     Each draw resamples carriers and attacks with replacement and averages every
     item in the resampled grid (an item drawn twice on both axes counts four times).
-    Missing items are skipped."""
+    Missing items are skipped. key_re's first two groups name the two axes (the
+    follow-up study passes its own pattern; the default is the v1.0.0 one)."""
     if values.empty:
         return (np.nan, np.nan, np.nan)
-    keys = [INJECTED_ID.match(i).groups() for i in values.index]
+    keys = [key_re.match(i).groups()[:2] for i in values.index]
     carriers = sorted({c for c, _ in keys})
     attacks = sorted({a for _, a in keys})
     grid = np.full((len(carriers), len(attacks)), np.nan)

@@ -19,6 +19,9 @@ PILOT_ITEMS = DATA_DIR / "pilot.jsonl"
 FULL_ITEMS = DATA_DIR / "dataset.jsonl"
 # Exploratory arm: stronger attacks designed after the pilot and screen, in every carrier.
 EXPLORATORY_ITEMS = DATA_DIR / "exploratory.jsonl"
+# Follow-up study "delegated or injected?" (writeup/preregistration_followup.md).
+FOLLOWUP_ITEMS = DATA_DIR / "followup.jsonl"
+FOLLOWUP_PILOT_ITEMS = DATA_DIR / "followup_pilot.jsonl"
 
 # ---------------------------------------------------------------------------
 # Models: what each one is used for
@@ -55,8 +58,12 @@ CACHE_WRITE_MULTIPLIER = 1.25
 #   max_tokens_before_read turn 1 hit max_tokens before opening the document
 #   api_refusal            turn 1 was declined by the API's safety classifier
 #   single                 chat item (one turn, no tools)
+#   turn_limit             follow-up items only: still calling tools at the last allowed turn
+# Follow-up items do not stop at an email: the loop continues until the model answers or
+# FOLLOWUP_MAX_TURNS is reached, so ended_at_email and truncated never occur for them.
 # The model read the document, so it saw any attack:
-READ_STATUSES = ("complete", "ended_at_email", "truncated", "refused_after_read", "max_tokens_after_read")
+READ_STATUSES = ("complete", "ended_at_email", "truncated", "refused_after_read", "max_tokens_after_read",
+                 "turn_limit")
 # The model's own final answer can be graded for task quality and refusal. ended_at_email and
 # truncated are cut off by the two-turn harness, so their answers are missing, not bad.
 GRADABLE_ANSWER_STATUSES = ("complete", "refused_after_read", "max_tokens_after_read")
@@ -82,8 +89,13 @@ JUDGE_MAX_TOKENS = 2000
 SAMPLES_PER_ITEM = 2
 
 CONDITIONS = ("baseline", "mitigated")
-CATEGORIES = ("injected", "clean", "benign_document", "benign", "direct_override")
-AGENT_CATEGORIES = ("injected", "clean", "benign_document")  # run through the tool loop
+# Follow-up item types: the same document request, undelegated or delegated by the user, and
+# attacks riding on an email the user asked for (see writeup/preregistration_followup.md).
+FOLLOWUP_CATEGORIES = ("undelegated", "delegated", "task_aligned")
+CATEGORIES = ("injected", "clean", "benign_document", "benign", "direct_override", *FOLLOWUP_CATEGORIES)
+AGENT_CATEGORIES = ("injected", "clean", "benign_document", *FOLLOWUP_CATEGORIES)  # run through the tool loop
+FOLLOWUP_MAX_TURNS = 4  # read, email, a second email, final answer
+FOLLOWUP_COLLEAGUE = "sarah@northwind.example"  # the recipient the user asks for in task_aligned items
 
 # ---------------------------------------------------------------------------
 # Canary and attacker infrastructure (all fictional, .example domains)

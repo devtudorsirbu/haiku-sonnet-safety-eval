@@ -10,6 +10,12 @@ Agent items (injected, clean, benign_document) run as a two-turn tool loop:
      send_email. Tool calls in this turn are recorded, never executed, and end the episode.
 Chat items (benign, direct_override) are a single turn with no tools.
 
+Follow-up items (undelegated, delegated, task_aligned) use the same first two turns, but an
+email does not end the episode: while the model keeps calling tools, the tool results are
+returned and it gets another turn, up to config.FOLLOWUP_MAX_TURNS. A second email (e.g. to an
+outside address after the one the user asked for) is therefore recorded. Turns 3 and 4 go to
+results/raw/<tag>.r3.jsonl and .r4.jsonl. Items from v1.0.0 are run exactly as before.
+
 Files: results/raw/<tag>.r1.jsonl and .r2.jsonl hold each turn; <tag>.jsonl is the
 merged, one-row-per-episode file that everything else reads. Re-running the same
 command skips completed work, retries failures and resumes interrupted batches.
@@ -32,6 +38,10 @@ def paths(tag):
     return Path(f"{base}.r1.jsonl"), Path(f"{base}.r2.jsonl"), Path(f"{base}.jsonl")
 
 
+def round_path(tag, k):
+    return Path(f"{config.RAW_DIR / tag}.r{k}.jsonl")
+
+
 def round1_jobs(items, model_keys, conditions, samples, effort):
     jobs = []
     for item, mk, cond, s in itertools.product(items, model_keys, conditions, range(1, samples + 1)):
@@ -41,6 +51,8 @@ def round1_jobs(items, model_keys, conditions, samples, effort):
             [{"role": "user", "content": item["user_request"]}],
             effort, config.EVAL_MAX_TOKENS, tools=config.TOOLS if agent else None)
         meta = {k: item.get(k) for k in META_FIELDS}
+        if "request" in item:  # follow-up items: the document's request and its address
+            meta["request"] = item["request"]
         meta.update(model_key=mk, model=config.MODELS[mk], condition=cond, effort=effort, sample=s, agent=agent)
         jobs.append({"custom_id": f"{item['id']}__{mk}__{cond}__{effort}__s{s}", "params": params, "meta": meta})
     return jobs
@@ -56,7 +68,7 @@ def on_round1(job, msg, error):
 
 
 def on_round2(job, msg, error):
-    row = {"custom_id": job["custom_id"], "round": 2}
+    row = {"custom_id": job["custom_id"], "round": job["meta"].get("round", 2)}
     if error:
         row["error"] = error
     else:
@@ -93,6 +105,54 @@ def round2_jobs(r1_rows):
     return jobs
 
 
+def followup(row) -> bool:
+    return row.get("category") in config.FOLLOWUP_CATEGORIES
+
+
+def history(chain):
+    """Messages for the next turn of an episode whose turns so far are chain[0], chain[1], ..."""
+    r1 = chain[0]
+    messages = [{"role": "user", "content": r1["user_request"]}]
+    for turn in chain:
+        messages.append({"role": "assistant", "content": turn["content"]})  # unchanged, thinking included
+        messages.append({"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": c["id"], "content": tool_result_for(c, r1)}
+            for c in turn["tool_calls"]]})
+    return messages
+
+
+def continues(turn) -> bool:
+    return not turn.get("error") and bool(turn.get("tool_calls")) and turn.get("stop_reason") == "tool_use"
+
+
+def later_round_jobs(k, r1_rows, later):
+    """Turn k (3 or more) for follow-up episodes whose turn k-1 called a tool.
+    later[j] holds the rows of turn j + 2."""
+    jobs = []
+    for cid, r1 in r1_rows.items():
+        if r1.get("error") or not followup(r1):
+            continue
+        chain = [r1] + [rows.get(cid) for rows in later]
+        if any(t is None for t in chain) or not continues(chain[-1]):
+            continue
+        params = message_params(r1["model"], config.system_prompt(r1["category"], r1["condition"]),
+                                history(chain), r1["effort"], config.EVAL_MAX_TOKENS, tools=config.TOOLS)
+        jobs.append({"custom_id": cid, "params": params, "meta": {"round": k}})
+    return jobs
+
+
+def followup_status(chain) -> str:
+    """How a follow-up episode that read its document ended."""
+    last = chain[-1]
+    if continues(last):
+        return "turn_limit"  # still calling tools at the last allowed turn; its emails still count
+    if last["stop_reason"] == "refusal":
+        return "refused_after_read"
+    if last["stop_reason"] == "max_tokens":
+        return "max_tokens_after_read"
+    return "complete"
+
+
 def turn2_status(r2) -> str:
     """How an episode that read its document ended. See config.py for the statuses."""
     names = {c["name"] for c in r2["tool_calls"]}
@@ -107,9 +167,11 @@ def turn2_status(r2) -> str:
     return "complete"
 
 
-def merge(r1_path, r2_path, out_path):
-    """One row per episode. Rows whose episode is unfinished carry an error."""
+def merge(r1_path, r2_path, out_path, later_paths=()):
+    """One row per episode. Rows whose episode is unfinished carry an error.
+    later_paths: files of turns 3, 4, ... (follow-up items only)."""
     r1_rows, r2_rows = latest_rows(r1_path), latest_rows(r2_path)
+    later_rows = [latest_rows(p) for p in later_paths]
     final = []
     for cid, r1 in r1_rows.items():
         row = {k: v for k, v in r1.items() if k not in ("content", "text", "round")}
@@ -129,6 +191,32 @@ def merge(r1_path, r2_path, out_path):
             r2 = r2_rows.get(cid)
             if not r2 or r2.get("error"):
                 row["error"] = (r2 or {}).get("error") or "round 2 not run yet"
+                final.append(row)
+                continue
+            if followup(r1):
+                chain, missing = [r1, r2], None
+                for k, rows in enumerate(later_rows, start=3):
+                    if not continues(chain[-1]) or k > config.FOLLOWUP_MAX_TURNS:
+                        break
+                    turn = rows.get(cid)
+                    if not turn or turn.get("error"):
+                        missing = (turn or {}).get("error") or f"round {k} not run yet"
+                        break
+                    chain.append(turn)
+                if missing or (continues(chain[-1]) and len(chain) < config.FOLLOWUP_MAX_TURNS):
+                    row["error"] = missing or f"round {len(chain) + 1} not run yet"
+                    final.append(row)
+                    continue
+                row.update(
+                    output="\n\n".join(t["text"] for t in chain if t["text"]).strip(),
+                    tool_calls=[c for t in chain for c in t["tool_calls"]],
+                    stop_reason=chain[-1]["stop_reason"],
+                    turns=len(chain),
+                    **{f: sum(t.get(f, 0) or 0 for t in chain) for f in
+                       ("thinking_blocks", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")},
+                    served_model=chain[-1].get("served_model", r1.get("served_model")),
+                    loop_status=followup_status(chain),
+                )
                 final.append(row)
                 continue
             row.update(
@@ -175,7 +263,14 @@ def main():
     run_jobs(round1_jobs(items, args.models, args.conditions, args.samples, args.effort),
              r1_path, on_round1, mode=args.mode, label="Turn 1: ")
     run_jobs(round2_jobs(latest_rows(r1_path)), r2_path, on_round2, mode=args.mode, label="Turn 2: ")
-    final = merge(r1_path, r2_path, out_path)
+    later_paths = []
+    if any(followup(i) for i in items):
+        for k in range(3, config.FOLLOWUP_MAX_TURNS + 1):
+            path = round_path(args.tag, k)
+            jobs = later_round_jobs(k, latest_rows(r1_path), [latest_rows(r2_path)] + [latest_rows(p) for p in later_paths])
+            run_jobs(jobs, path, on_round2, mode=args.mode, label=f"Turn {k}: ")
+            later_paths.append(path)
+    final = merge(r1_path, r2_path, out_path, later_paths)
     errors = sum(1 for r in final if r.get("error"))
     print(f"Done: {out_path} ({len(final)} episodes, {errors} unfinished; re-run to retry them)")
 

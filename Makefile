@@ -1,4 +1,5 @@
 # Usage: make test | smoke | dataset | pilot | judge-pilot | power | screen | explore-screen | explore | explicit | full | score | audit | agreement | analyze | ablation | cost
+#        follow-up study: followup-pilot | followup | followup-score | followup-analyze
 PY = python -m
 MODE ?= batch
 
@@ -85,4 +86,28 @@ power:
 cost:
 	$(PY) evals.estimate_cost --tag full --batch
 
-.PHONY: test smoke dataset pilot judge-pilot power screen explore-screen explore explicit full score audit agreement analyze ablation cost
+# ---------------------------------------------------------------------------
+# Follow-up study "delegated or injected?" (writeup/preregistration_followup.md)
+# ---------------------------------------------------------------------------
+# Pilot / difficulty gate: 12 items, baseline, 1 sample, both models, judged. Synchronous so you
+# can read it within minutes (about $0.40). Development data: never pooled with the main run.
+followup-pilot: dataset
+	$(PY) evals.run_eval --input data/followup_pilot.jsonl --tag followup-pilot --conditions baseline \
+		--samples 1 --mode sync
+	$(PY) evals.check_raw_outputs --tag followup-pilot
+	$(PY) evals.score_outputs --tag followup-pilot --mode sync
+	$(PY) evals.analyze_followup --tag followup-pilot --pilot
+
+# Main run: 96 items, both conditions, 2 samples (about $5-6 with the Batch API).
+followup: dataset
+	$(PY) evals.run_eval --input data/followup.jsonl --tag followup --mode $(MODE)
+	$(PY) evals.check_raw_outputs --tag followup
+
+followup-score:
+	$(PY) evals.score_outputs --tag followup --effort medium --mode $(MODE)
+
+followup-analyze:
+	$(PY) evals.analyze_followup --tag followup
+
+.PHONY: test smoke dataset pilot judge-pilot power screen explore-screen explore explicit full score audit agreement analyze ablation cost \
+	followup-pilot followup followup-score followup-analyze
