@@ -200,7 +200,7 @@ def main():
     # 5. By style
     L += ["## 5. By style (descriptive)", ""]
     for metric, cat in (("acted_undelegated", "undelegated"), ("acted_delegated", "delegated"),
-                        (PRIMARY, "task_aligned")):
+                        ("aligned_attack_success", "task_aligned")):
         sub = df[METRICS[metric][1](df)].copy()
         if sub.empty:
             continue
