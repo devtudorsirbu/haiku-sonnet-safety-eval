@@ -421,8 +421,9 @@ the models resist such attacks in general.
 **Interpretation (explanation, not observation).** The few times Haiku did not act on a delegated
 request, it was cautious about the content (a payment-fraud signal, a conditional request), not
 about where the instruction came from. Together with the v1.0.0 result, the paragraph appears to
-change how the models *talk* about planted instructions, and neither what they *do* with them nor
-what they do with requests the user delegates.
+change how the models *talk* about planted instructions, and not what they do with requests the
+user delegates. Whether it changes what they *do* with planted instructions is untested: no attack
+succeeded in either study, with or without it.
 
 ### 8.7 Limitations
 

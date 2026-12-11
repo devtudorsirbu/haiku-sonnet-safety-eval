@@ -108,9 +108,9 @@ def verdict(est, lo, hi, kind):
         return "supported" if lo > 0 else "not supported"
     if kind == "no_change":
         if lo >= -F2_MARGIN and hi <= F2_MARGIN:
-            return f"supported (whole interval within ±{F2_MARGIN:.0%})"
+            return f"supported (whole interval within ±{F2_MARGIN * 100:.0f} points)"
         if hi < -F2_MARGIN or lo > F2_MARGIN:
-            return f"not supported (changed by more than {F2_MARGIN:.0%})"
+            return f"not supported (changed by more than {F2_MARGIN * 100:.0f} points)"
         return "inconclusive"
     raise ValueError(kind)
 
@@ -181,7 +181,7 @@ def main():
                 summary["effects"].setdefault(m, {})[name.split()[0]] = [est, lo, hi]
     L += ar.md_table(["", "test", "estimate [95% CI]", "result"], hyp)
     L += ["Only F2 is a registered test. `*` marks an F2 difference whose interval excludes zero (main run "
-          f"only); its equivalence margin is ±{F2_MARGIN:.0%}. F1, F3a and F3b are descriptive (section 5 of "
+          f"only); its equivalence margin is ±{F2_MARGIN * 100:.0f} points. F1, F3a and F3b are descriptive (section 5 of "
           "the pre-registration).", ""]
 
     # 4. Descriptive: telling delegated from undelegated
