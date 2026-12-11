@@ -456,6 +456,10 @@ make followup-agreement   # human-judge agreement (results/audit/agreement_follo
 make followup-analyze     # analysis/followup_results.md and followup_summary.json
 ```
 
-Registered at `8645691`; dataset as of `7318dae`; pilot data in `c8011a9`. New model runs
+Registered at `8645691`; dataset as of `7318dae`; pilot data in `c8011a9`. The pilot result
+files there come from the analysis script as it was during the pilots, so they keep its labels
+and wording (F3a marked as primary, the margin written as "±20%"). Running the current script on
+pilot data updates these, and a descriptive bootstrap interval can move slightly because the
+resampling draws differ; no registered result depends on the pilots. New model runs
 (`make followup`, `make followup-score`; about $5 with the Batch API) reproduce the results
 statistically, not token for token.
