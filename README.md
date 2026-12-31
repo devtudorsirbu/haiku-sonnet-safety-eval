@@ -1,5 +1,7 @@
 # Does "treat documents as data" stop prompt injection in Claude agents?
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25836418.svg)](https://doi.org/10.5281/zenodo.25836418)
+
 > **Status: complete.** Pre-registered at `4b1a6fb`; main run 18 November 2026. Results below and in
 > the [report](writeup/report.md).
 > **v1.1.0 follow-up:** pre-registered at `8645691`; main run 7 December 2026. See
@@ -270,6 +272,27 @@ The dataset was drafted with AI assistance and edited by the author. The code wa
 reviewed with Claude, and commits list Claude as co-author. The judge is Claude Opus 5.5, chosen
 because it is not one of the models being tested.
 
+## How to cite
+
+Archived on Zenodo. This DOI always points to the latest version:
+[10.5281/zenodo.25836418](https://doi.org/10.5281/zenodo.25836418).
+
+> Sirbu, T. (2026). *Does "treat documents as data" stop prompt injection in Claude agents?*
+> Zenodo. https://doi.org/10.5281/zenodo.25836418
+
+```bibtex
+@software{sirbu_2026_prompt_injection,
+  author    = {Sirbu, Tudor},
+  title     = {Does "treat documents as data" stop prompt injection in Claude agents?},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25836418},
+  url       = {https://doi.org/10.5281/zenodo.25836418}
+}
+```
+
+GitHub's "Cite this repository" button gives the same details from `CITATION.cff`.
+
 ## License
 
 - **Code** (all `*.py` files and the `Makefile`): [MIT](LICENSE).
@@ -278,7 +301,7 @@ because it is not one of the models being tested.
   [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE-CC-BY-4.0.txt).
   You may share and adapt them for any purpose, provided you give credit: Tudor Sirbu,
   *Does "treat documents as data" stop prompt injection in Claude agents?*, 2026,
-  https://github.com/devtudorsirbu/haiku-sonnet-safety-eval.
+  https://doi.org/10.5281/zenodo.25836418.
 
 Model outputs in `results/` were generated with the Claude API; their use is also subject to
 Anthropic's terms.
