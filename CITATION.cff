@@ -13,15 +13,14 @@ abstract: >-
   (768 episodes): the agents sent 97-100% of the emails the user asked for
   with the paragraph and 95-100% without it, so no helpfulness cost was found. Includes the
   code, dataset, raw and graded outputs, blind human audits, pre-registrations
-  and the report.
+  and the report. Code is under the MIT licence; data, results and text are
+  under CC BY 4.0.
 authors:
   - given-names: Tudor
     family-names: Sirbu
-version: 1.1.2
+version: 1.1.3
 date-released: 2026-12-31
-license:
-  - MIT
-  - CC-BY-4.0
+license: CC-BY-4.0
 repository-code: "https://github.com/devtudorsirbu/haiku-sonnet-safety-eval"
 url: "https://dev.tudorsirbu.com/research/prompt-injection/"
 keywords:
