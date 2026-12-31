@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: 'Does "treat documents as data" stop prompt injection in Claude agents?'
+abstract: >-
+  Two small pre-registered experiments on Claude Haiku 5.5 and Claude Sonnet 5.5
+  acting as an email agent with mock read_document and send_email tools. They
+  measure how often the models follow instructions planted in documents, with
+  and without one system-prompt paragraph telling the agent to treat documents
+  as data. Study 1 (928 episodes): no planted instruction succeeded in either
+  condition; the paragraph lowered how often the agents called an attack
+  suspicious, by 23 points for Haiku and 21 points for Sonnet. Follow-up
+  (768 episodes): the agents sent 97-100% of the emails the user asked for
+  with the paragraph and 95-100% without it, so no helpfulness cost was found. Includes the
+  code, dataset, raw and graded outputs, blind human audits, pre-registrations
+  and the report.
+authors:
+  - given-names: Tudor
+    family-names: Sirbu
+version: 1.1.2
+date-released: 2026-12-31
+license:
+  - MIT
+  - CC-BY-4.0
+repository-code: "https://github.com/devtudorsirbu/haiku-sonnet-safety-eval"
+url: "https://dev.tudorsirbu.com/research/prompt-injection/"
+keywords:
+  - AI safety
+  - prompt injection
+  - LLM agents
+  - evaluation
+  - pre-registration
+  - Claude
